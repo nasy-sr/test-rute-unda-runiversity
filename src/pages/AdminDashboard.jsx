@@ -121,13 +121,19 @@ export default function AdminDashboard() {
     await signOut(auth);
   };
 
-  const handleToggleRegistration = async () => {
-    if (togglingStatus) return;
-    setTogglingStatus(true);
+const handleGoogleLogin = async () => {
+    setLoginError('');
     try {
-      await setDoc(
-        doc(db, 'settings', 'registration'),
-        {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      console.error('Login Google error:', err);
+      if (err?.code !== 'auth/popup-closed-by-user') {
+        setLoginError(
+          `Gagal masuk (${err?.code || 'unknown'}): ${err?.message || 'Silakan coba lagi.'}`
+        );
+      }
+    }
+  };
           isOpen: !isRegistrationOpen,
           updatedAt: serverTimestamp(),
           updatedBy: user.email,
