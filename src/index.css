@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .hero-title-unda {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-style: italic;
+    color: #ffffff;
+    -webkit-text-stroke: 2px #082f6b;
+    paint-order: stroke fill;
+    text-shadow: 0 4px 0 #e31e24, 0 6px 14px rgba(8, 47, 107, 0.28);
+  }
+
+  .hero-title-runiversity {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900;
+    font-style: italic;
+    color: #0b4da2;
+    -webkit-text-stroke: 3px #ffffff;
+    paint-order: stroke fill;
+    text-shadow:
+      0 3px 0 #082f6b,
+      0 6px 0 #f7941d,
+      0 10px 20px rgba(8, 47, 107, 0.22);
+  }
+
+  .hero-hashtag {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    color: #082f6b;
+    -webkit-text-stroke: 1.5px #ffffff;
+    paint-order: stroke fill;
+    text-shadow: 0 2px 0 #ffc93c;
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.45s ease-out both;
+}
