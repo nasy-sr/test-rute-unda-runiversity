@@ -15,6 +15,13 @@ Website pendaftaran peserta untuk kegiatan **Test Rute UNDA RUNiversity #CampusR
 | **Titik Kumpul** | Universitas Darwan Ali Sampit, Jl. Batu Berlian No. 10 (samping RS Murjani) |
 | **Lokasi Maps** | [Buka di Google Maps](https://www.google.com/maps/search/?api=1&query=Universitas+Darwan+Ali+Sampit) |
 
+## Tampilan Aplikasi
+
+| Halaman Login Admin | Dashboard Admin |
+| :---: | :---: |
+| ![Halaman Login Admin](docs/login_dasboard_admin.jpeg) | ![Dashboard Admin](docs/dashboard_admin.jpeg) |
+
+
 ## Fitur Utama
 
 ### Halaman Pendaftaran (`/`)
