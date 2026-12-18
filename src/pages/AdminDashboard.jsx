@@ -1,6 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
 import {
   collection,
   doc,
@@ -29,19 +33,52 @@ import {
   Unlock,
   ExternalLink,
   ArrowLeft,
+  Mail,
+  KeyRound,
+  Eye,
+  EyeOff,
+  AlertCircle,
 } from 'lucide-react';
-import { auth, db, googleProvider } from '../config/firebase';
+import { auth, db } from '../config/firebase';
 import { ADMIN_EMAILS } from '../config/constants';
 import { formatWibDateTime, isTodayWib } from '../utils/validation';
 import EditParticipantModal from '../components/EditParticipantModal';
 
+function getAuthErrorMessage(code) {
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Email atau kata sandi salah.';
+    case 'auth/invalid-email':
+      return 'Format email tidak valid.';
+    case 'auth/too-many-requests':
+      return 'Terlalu banyak percobaan gagal. Tunggu beberapa saat lalu coba lagi.';
+    case 'auth/operation-not-allowed':
+      return 'Login Email/Password belum diaktifkan di Firebase Console.';
+    case 'auth/api-key-not-valid':
+    case 'auth/invalid-api-key':
+      return 'API Key Firebase tidak valid. Cek ulang VITE_FIREBASE_API_KEY di Vercel.';
+    case 'auth/network-request-failed':
+      return 'Koneksi internet bermasalah. Silakan coba lagi.';
+    default:
+      return `Gagal masuk (${code || 'unknown'}). Silakan coba lagi.`;
+  }
+}
+
 export default function AdminDashboard() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState('');
 
   const [participants, setParticipants] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
+  const [dataError, setDataError] = useState('');
   const [isRegistrationOpen, setIsRegistrationOpen] = useState(true);
   const [togglingStatus, setTogglingStatus] = useState(false);
 
@@ -71,6 +108,7 @@ export default function AdminDashboard() {
     if (!isAuthorizedAdmin) return;
 
     setDataLoading(true);
+    setDataError('');
     const q = query(
       collection(db, 'registrations'),
       orderBy('createdAt', 'desc')
@@ -86,7 +124,13 @@ export default function AdminDashboard() {
         setParticipants(rows);
         setDataLoading(false);
       },
-      () => {
+      (err) => {
+        console.error('Firestore read error:', err);
+        setDataError(
+          err?.code === 'permission-denied'
+            ? 'Akses database ditolak. Pastikan firestore.rules terbaru (tanpa syarat email_verified) sudah di-Publish di Firebase Console.'
+            : 'Gagal memuat data pendaftar dari database.'
+        );
         setDataLoading(false);
       }
     );
@@ -106,14 +150,26 @@ export default function AdminDashboard() {
     };
   }, [isAuthorizedAdmin]);
 
-  const handleGoogleLogin = async () => {
+  const handleEmailLogin = async (e) => {
+    e.preventDefault();
+    if (loggingIn) return;
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setLoginError('Email dan kata sandi wajib diisi.');
+      return;
+    }
+
+    setLoggingIn(true);
     setLoginError('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithEmailAndPassword(auth, trimmedEmail, password);
+      setPassword('');
     } catch (err) {
-      if (err?.code !== 'auth/popup-closed-by-user') {
-        setLoginError('Gagal masuk dengan Google. Silakan coba lagi.');
-      }
+      console.error('Login error:', err);
+      setLoginError(getAuthErrorMessage(err?.code));
+    } finally {
+      setLoggingIn(false);
     }
   };
 
@@ -121,25 +177,23 @@ export default function AdminDashboard() {
     await signOut(auth);
   };
 
-const handleGoogleLogin = async () => {
-    setLoginError('');
+  const handleToggleRegistration = async () => {
+    if (togglingStatus) return;
+    setTogglingStatus(true);
+    setDataError('');
     try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      console.error('Login Google error:', err);
-      if (err?.code !== 'auth/popup-closed-by-user') {
-        setLoginError(
-          `Gagal masuk (${err?.code || 'unknown'}): ${err?.message || 'Silakan coba lagi.'}`
-        );
-      }
-    }
-  };
+      await setDoc(
+        doc(db, 'settings', 'registration'),
+        {
           isOpen: !isRegistrationOpen,
           updatedAt: serverTimestamp(),
           updatedBy: user.email,
         },
         { merge: true }
       );
+    } catch (err) {
+      console.error('Toggle status error:', err);
+      setDataError('Gagal mengubah status pendaftaran. Cek firestore.rules.');
     } finally {
       setTogglingStatus(false);
     }
@@ -152,8 +206,13 @@ const handleGoogleLogin = async () => {
   const handleConfirmDelete = async () => {
     if (!deletingParticipant || deleting) return;
     setDeleting(true);
+    setDataError('');
     try {
       await deleteDoc(doc(db, 'registrations', deletingParticipant.id));
+      setDeletingParticipant(null);
+    } catch (err) {
+      console.error('Delete error:', err);
+      setDataError('Gagal menghapus data peserta.');
       setDeletingParticipant(null);
     } finally {
       setDeleting(false);
@@ -272,44 +331,102 @@ const handleGoogleLogin = async () => {
   if (!user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-4">
-        <div className="w-full max-w-md rounded-2xl border border-royal/20 bg-white p-7 text-center shadow-lg">
-          <div className="mx-auto mb-4 inline-flex rounded-full bg-royal/10 px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-royal">
-            Admin Panel
+        <div className="w-full max-w-md rounded-2xl border border-royal/20 bg-white p-7 shadow-lg">
+          <div className="text-center">
+            <div className="mx-auto mb-4 inline-flex rounded-full bg-royal/10 px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-royal">
+              Admin Panel
+            </div>
+            <h1 className="font-display text-2xl font-extrabold text-navy">
+              Dashboard Panitia
+            </h1>
+            <p className="mt-1 text-sm text-navy/70">
+              Test Rute UNDA RUNiversity #CampusRoadRace7K 2027
+            </p>
           </div>
-          <h1 className="font-display text-2xl font-extrabold text-navy">
-            Dashboard Panitia
-          </h1>
-          <p className="mt-1 text-sm text-navy/70">
-            Test Rute UNDA RUNiversity #CampusRoadRace7K 2027
-          </p>
 
           {loginError && (
-            <div className="mt-4 rounded-xl bg-red-50 p-3 text-xs font-medium text-pinred">
-              {loginError}
+            <div className="mt-5 flex items-start gap-2 rounded-xl border border-pinred/25 bg-red-50 p-3 text-xs font-medium text-pinred">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{loginError}</span>
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={handleGoogleLogin}
-            className="mt-6 flex w-full items-center justify-center gap-3 rounded-xl bg-royal px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-navy"
-          >
-            <svg className="h-5 w-5" viewBox="0 0 24 24">
-              <path
-                fill="#FFFFFF"
-                d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.48-1.73 4.35-5.27 4.35-3.17 0-5.76-2.62-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.1 14.69 3.2 12.17 3.2 7.21 3.2 3.2 7.21 3.2 12.5s4.01 9.3 8.97 9.3c5.18 0 8.62-3.64 8.62-8.77 0-.59-.07-1.26-.16-1.93z"
-              />
-            </svg>
-            <span>Masuk dengan Google</span>
-          </button>
+          <form onSubmit={handleEmailLogin} className="mt-6 space-y-4">
+            <div>
+              <label
+                htmlFor="admin-email"
+                className="mb-1.5 block text-sm font-semibold text-navy"
+              >
+                Email Admin
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  id="admin-email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="nama@gmail.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={loggingIn}
+                  className="w-full rounded-xl border border-royal/30 py-3 pl-10 pr-3.5 text-sm text-navy outline-none transition placeholder:text-slate-400 focus:border-accent focus:ring-2 focus:ring-accent/25"
+                />
+              </div>
+            </div>
 
-          <Link
-            to="/"
-            className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-royal hover:underline"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Kembali ke Halaman Pendaftaran</span>
-          </Link>
+            <div>
+              <label
+                htmlFor="admin-password"
+                className="mb-1.5 block text-sm font-semibold text-navy"
+              >
+                Kata Sandi
+              </label>
+              <div className="relative">
+                <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  id="admin-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Masukkan kata sandi"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={loggingIn}
+                  className="w-full rounded-xl border border-royal/30 py-3 pl-10 pr-10 text-sm text-navy outline-none transition placeholder:text-slate-400 focus:border-accent focus:ring-2 focus:ring-accent/25"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-navy"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-royal px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-navy disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loggingIn && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{loggingIn ? 'Memproses...' : 'Masuk Dashboard'}</span>
+            </button>
+          </form>
+
+          <div className="mt-5 text-center">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-royal hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Kembali ke Halaman Pendaftaran</span>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -347,7 +464,7 @@ const handleGoogleLogin = async () => {
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-royal/15 bg-white shadow-xs">
+      <header className="sticky top-0 z-30 border-b border-royal/15 bg-white shadow-sm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div>
             <h1 className="font-display text-lg font-extrabold text-navy sm:text-xl">
@@ -364,7 +481,7 @@ const handleGoogleLogin = async () => {
               type="button"
               onClick={handleToggleRegistration}
               disabled={togglingStatus}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-xs transition sm:text-sm ${
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm transition sm:text-sm ${
                 isRegistrationOpen
                   ? 'bg-emerald-600 hover:bg-emerald-700'
                   : 'bg-pinred hover:bg-red-700'
@@ -397,6 +514,13 @@ const handleGoogleLogin = async () => {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+        {dataError && (
+          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-pinred/30 bg-red-50 p-3.5 text-sm text-pinred">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            <span>{dataError}</span>
+          </div>
+        )}
+
         {/* Ringkasan Statistik */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <StatCard
@@ -432,7 +556,7 @@ const handleGoogleLogin = async () => {
         </section>
 
         {/* Toolbar Filter, Search, Sort & Export */}
-        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             {/* Search */}
             <div className="relative md:col-span-4">
@@ -498,7 +622,7 @@ const handleGoogleLogin = async () => {
                 type="button"
                 onClick={handleExportExcel}
                 disabled={filteredParticipants.length === 0}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Download className="h-4 w-4" />
                 <span>Export .xlsx</span>
@@ -508,7 +632,7 @@ const handleGoogleLogin = async () => {
         </section>
 
         {/* Tabel Data Pendaftar */}
-        <section className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <section className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-xs text-slate-600 sm:px-5">
             <span>
               Menampilkan{' '}
@@ -625,7 +749,7 @@ const handleGoogleLogin = async () => {
 
       {/* Dialog Konfirmasi Hapus */}
       {deletingParticipant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
             <h3 className="font-display text-lg font-extrabold text-navy">
               Hapus Data Peserta?
@@ -664,7 +788,7 @@ const handleGoogleLogin = async () => {
 function StatCard({ icon, label, value, accentClass }) {
   return (
     <div
-      className={`rounded-2xl border border-slate-200 border-l-4 ${accentClass} bg-white p-4 shadow-xs`}
+      className={`rounded-2xl border border-slate-200 border-l-4 ${accentClass} bg-white p-4 shadow-sm`}
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-slate-500">{label}</span>
