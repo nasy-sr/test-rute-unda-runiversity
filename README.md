@@ -27,7 +27,7 @@ Website pendaftaran peserta untuk kegiatan **Test Rute UNDA RUNiversity #CampusR
 
 | Halaman Login Admin | Dashboard Admin |
 | :---: | :---: |
-| ![Halaman Login Admin](docs/admin-login.jpeg) | ![Dashboard Admin](docs/admin-dashboard.jpeg) |
+| ![Halaman Login Admin](docs/login_dasboard_admin.jpeg) | ![Dashboard Admin](docs/dasboard admin.jpeg) |
 
 
 ## Fitur Utama
