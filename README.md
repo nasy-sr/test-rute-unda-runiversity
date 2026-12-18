@@ -92,6 +92,7 @@ test-rute-unda-runiversity/
 ├── .gitignore
 ├── firestore.rules
 ├── index.html
+├── LICENSE
 ├── package.json
 ├── postcss.config.js
 ├── tailwind.config.js
@@ -139,6 +140,10 @@ Keamanan diterapkan di sisi server melalui `firestore.rules`, bukan hanya pembat
 
 - **Email:** undacup@gmail.com
 - **Instagram:** [@undacup_](https://instagram.com/undacup_) | [@unda.university](https://instagram.com/unda.university)
+
+## Lisensi
+
+Proyek ini menggunakan lisensi [MIT](LICENSE).
 
 ---
 
