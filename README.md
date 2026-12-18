@@ -21,11 +21,13 @@ Website pendaftaran peserta untuk kegiatan **Test Rute UNDA RUNiversity #CampusR
 
 | Saat Pendaftaran Dibuka | Saat Pendaftaran Ditutup |
 | :---: | :---: |
-| ![Halaman Pendaftaran Dibuka](docs/landing-open.png) | ![Halaman Pendaftaran Ditutup](docs/landing-closed.png) |
+| <img src="docs/landing-open.jpg" alt="Halaman Pendaftaran Dibuka" width="320" /> | <img src="docs/landing-closed.jpg" alt="Halaman Pendaftaran Ditutup" width="320" /> |
 
 ### Dashboard Admin (`/admin`)
+
+| Halaman Login Admin | Dashboard Admin |
 | :---: | :---: |
-| ![Halaman Login Admin](docs/login_dasboard_admin.jpeg) | ![Dashboard Admin](docs/dasboard_admin.jpeg) |
+| ![Halaman Login Admin](docs/admin-login.png) | ![Dashboard Admin](docs/admin-dashboard.jpeg) |
 
 
 ## Fitur Utama
@@ -58,6 +60,11 @@ Website pendaftaran peserta untuk kegiatan **Test Rute UNDA RUNiversity #CampusR
 
 ```text
 test-rute-unda-runiversity/
+├── docs/
+│   ├── landing-open.jpg
+│   ├── landing-closed.jpg
+│   ├── admin-login.png
+│   └── admin-dashboard.jpeg
 ├── public/
 │   └── logos/
 │       ├── rm-runners.png
