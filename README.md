@@ -21,7 +21,7 @@ Website pendaftaran peserta untuk kegiatan **Test Rute UNDA RUNiversity #CampusR
 
 | Saat Pendaftaran Dibuka | Saat Pendaftaran Ditutup |
 | :---: | :---: |
-| ![Halaman Pendaftaran Dibuka](docs/landing-open.jpg) | ![Halaman Pendaftaran Ditutup](docs/landing-closed.jpg) |
+| ![Halaman Pendaftaran Dibuka](docs/landing-open.png) | ![Halaman Pendaftaran Ditutup](docs/landing-closed.png) |
 
 ### Dashboard Admin (`/admin`)
 | :---: | :---: |
