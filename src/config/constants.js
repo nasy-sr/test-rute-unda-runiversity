@@ -7,7 +7,7 @@ export const EVENT_INFO = {
     'Universitas Darwan Ali Sampit, Jl. Batu Berlian No. 10 (samping RS Murjani)',
   mapsUrl:
     'https://www.google.com/maps/search/?api=1&query=Universitas+Darwan+Ali+Sampit',
-  note: 'Lari dimulai pukul 05.30 WIB. Mohon hadir sebelum waktu start.',
+  note: 'Lari dimulai pukul 05.30 WIB. Mohon hadir 15 menit sebelum lari.',
 };
 
 export const ADMIN_EMAILS = [
