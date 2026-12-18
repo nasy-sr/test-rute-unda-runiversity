@@ -17,7 +17,13 @@ Website pendaftaran peserta untuk kegiatan **Test Rute UNDA RUNiversity #CampusR
 
 ## Tampilan Aplikasi
 
-| Halaman Login Admin | Dashboard Admin |
+### Halaman Pendaftaran (`/`)
+
+| Saat Pendaftaran Dibuka | Saat Pendaftaran Ditutup |
+| :---: | :---: |
+| ![Halaman Pendaftaran Dibuka](docs/landing-open.jpg) | ![Halaman Pendaftaran Ditutup](docs/landing-closed.jpg) |
+
+### Dashboard Admin (`/admin`)
 | :---: | :---: |
 | ![Halaman Login Admin](docs/login_dasboard_admin.jpeg) | ![Dashboard Admin](docs/dasboard_admin.jpeg) |
 
