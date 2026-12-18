@@ -1,0 +1,69 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      // Isi dengan User UID admin asli langsung di Firebase Console
+      return request.auth != null
+        && request.auth.uid in [
+          'ADMIN_UID_1',
+          'ADMIN_UID_2',
+          'ADMIN_UID_3'
+        ];
+    }
+
+    function isRegistrationOpen() {
+      return !exists(/databases/$(database)/documents/settings/registration)
+        || get(/databases/$(database)/documents/settings/registration).data.isOpen == true;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasOnly([
+          'nama',
+          'umur',
+          'jenisKelamin',
+          'instagram',
+          'komunitas',
+          'createdAt'
+        ])
+        && data.keys().hasAll([
+          'nama',
+          'umur',
+          'jenisKelamin',
+          'instagram',
+          'komunitas',
+          'createdAt'
+        ])
+        && data.nama is string
+        && data.nama.size() >= 2
+        && data.nama.size() <= 100
+        && data.umur is int
+        && data.umur >= 5
+        && data.umur <= 100
+        && data.jenisKelamin in ['Laki-laki', 'Perempuan']
+        && data.instagram is string
+        && data.instagram.size() >= 1
+        && data.instagram.size() <= 30
+        && !data.instagram.matches('.*\\s.*')
+        && data.komunitas is string
+        && data.komunitas.size() <= 100
+        && data.createdAt == request.time;
+    }
+
+    match /settings/registration {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /registrations/{registrationId} {
+      allow create: if isRegistrationOpen()
+        && isValidRegistration(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
